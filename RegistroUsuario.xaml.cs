@@ -141,6 +141,17 @@ namespace proyecto_final
             Regex regexNombre = new Regex("^[a-zA-Z\\s]+$");
             e.Handled = !regexNombre.IsMatch(e.Text);
         }
+
+        private void btnRegresar_Click(object sender, RoutedEventArgs e)
+        {
+            WinSignUp winSignUp = new WinSignUp();
+
+            
+            winSignUp.Show();
+
+            
+            this.Close();
+        }
     }
 
 }

@@ -84,12 +84,21 @@
     FontWeight="Bold"
     Height="60"
     Grid.Row="9"
-    Grid.ColumnSpan="2"
-    HorizontalAlignment="Center"
-    Margin="0,0,0,0"
-    Width="300"
+    HorizontalAlignment="Left"
+    Margin="54,45,0,45"
+    Width="200"
     Background="Cyan"
-    Click="btnRegistrarEmpresa_Click"/>
+    Click="btnRegistrarEmpresa_Click" Grid.Column="1"/>
+            <Button x:Name="btnIniciarSesion"
+                    Grid.Row="9"
+                    Content="Iniciar Sesión"
+                    FontSize="20"
+                    FontWeight="Bold"
+                    Height="60"
+                    Margin="104,45,49,45"
+                    Width="200"
+                    Background="Cyan"
+                    Click="btnIniciarSesion_Click"/>
             <StackPanel Grid.ColumnSpan="2"/>
 
 

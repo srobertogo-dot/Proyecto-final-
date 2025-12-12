@@ -1,121 +1,267 @@
-﻿// Archivo: VistaEmpresas.xaml.cs (Código CORRECTO)
-
+﻿using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
-using System.IO;        // Necesario para leer/escribir archivos
-using System.Linq;      // Necesario para la función Select
+using System.IO;
+using System.Linq;
 using System.Windows;
-using Microsoft.Win32;  // Necesario para OpenFileDialog y SaveFileDialog
+using System.Windows.Controls;
 
 namespace proyecto_final
 {
     public partial class VistaEmpresas : Window
     {
-        // Usamos una lista para guardar todas las empresas
-        private List<Empresa> listaEmpresas = new List<Empresa>();
+        // Constante de la ruta del archivo que contiene los datos
+        private const string RUTA_ARCHIVO = @"C:\RegistroEmpresa\DatosEmpresas.txt";
 
         public VistaEmpresas()
         {
             InitializeComponent();
-
-            // Esto enlaza el DataGrid con la lista, aunque esté vacía al inicio
-            dataGridEmpresas.ItemsSource = listaEmpresas;
+            // Carga los datos automáticamente al abrir la ventana
+            CargarEmpresas();
         }
 
-        // ----------------------------------------------------------------------
-        // Lógica para el botón CARGAR (Lee el archivo TXT)
-        // ----------------------------------------------------------------------
-        private void btnCargar_Click(object sender, RoutedEventArgs e)
+        // Método principal para leer el archivo y llenar el DataGrid
+        private void CargarEmpresas()
         {
-            OpenFileDialog abrirArchivo = new OpenFileDialog();
-            abrirArchivo.Filter = "Archivos de texto (*.txt)|*.txt";
-
-            if (abrirArchivo.ShowDialog() == true)
+            try
             {
-                listaEmpresas.Clear(); // Limpiamos la lista para cargar los nuevos datos
-                int contador = 0;
-
-                try
+                if (!File.Exists(RUTA_ARCHIVO))
                 {
-                    string[] lineasDelArchivo = File.ReadAllLines(abrirArchivo.FileName);
+                    MessageBox.Show("El archivo de registro no existe.", "Archivo no encontrado", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
 
-                    foreach (string linea in lineasDelArchivo)
+                // Lee todas las líneas del archivo
+                string[] lineas = File.ReadAllLines(RUTA_ARCHIVO);
+
+                // Si no hay datos (solo encabezado o archivo vacío)
+                if (lineas.Length <= 1)
+                {
+                    dataGridEmpresas.ItemsSource = null; // Limpiar DataGrid
+                    MessageBox.Show("El archivo de registro está vacío.", "Sin Datos", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                List<Empresa> listaEmpresas = new List<Empresa>();
+
+                // Procesar cada línea de datos, saltando la primera (el encabezado)
+                foreach (string linea in lineas.Skip(1))
+                {
+                    // Usa el carácter '|' para separar los campos
+                    string[] valores = linea.Split('|');
+
+                    // Debe tener exactamente 7 valores para que sea un registro completo
+                    if (valores.Length >= 7)
                     {
-                        if (string.IsNullOrWhiteSpace(linea)) continue;
-
-                        string[] datosSeparados = linea.Split('|'); // Desarmamos la línea con el separador '|'
-
-                        if (datosSeparados.Length == 8) // Debe tener 8 campos
+                        // Mapeo directo de los valores del array al objeto Empresa
+                        listaEmpresas.Add(new Empresa
                         {
-                            Empresa empresaNueva = new Empresa
-                            {
-                                NIT = datosSeparados[0],
-                                CIRepresentante = datosSeparados[1],
-                                NombreRepresentante = datosSeparados[2],
-                                Poder = datosSeparados[3],
-                                DomicilioLaboral = datosSeparados[4],
-                                DocDomicilio = datosSeparados[5],
-                            };
-                            listaEmpresas.Add(empresaNueva);
-                            contador++;
-                        }
+                            Nombre_Empresa = valores[0],
+                            NIT = valores[1],
+                            CI_Representante = valores[2],
+                            Nombre_Representante = valores[3],
+                            Poder = valores[4],
+                            Domicilio_Laboral = valores[5],
+                            // El último campo puede tener un salto de línea (\n)
+                            Doc_Domicilio = valores[6].Replace("\n", "").Replace("\r", "")
+                        });
                     }
-
-                    dataGridEmpresas.Items.Refresh(); // Actualizamos el DataGrid
-
-                    MessageBox.Show($"¡Se cargaron {contador} empresas al DataGrid!", "Carga Exitosa", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Error al leer el archivo: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
+
+                // Asignar la lista al DataGrid para que se muestre
+                dataGridEmpresas.ItemsSource = listaEmpresas;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ocurrió un error al cargar los datos: {ex.Message}", "Error de Carga", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
+        private void CargarEmpresasDesdeRuta(string filePath)
+        {
+            try
+            {
+                if (!File.Exists(filePath))
+                {
+                    MessageBox.Show("El archivo seleccionado no existe.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
 
-        // ----------------------------------------------------------------------
-        // Lógica para el botón GUARDAR (Guarda el DataGrid al archivo TXT)
-        // ----------------------------------------------------------------------
+                // 1. Leer todas las líneas del archivo
+                string[] lineas = File.ReadAllLines(filePath);
+
+                // 2. Si no hay datos (solo encabezado o archivo vacío)
+                if (lineas.Length < 1)
+                {
+                    dataGridEmpresas.ItemsSource = null;
+                    MessageBox.Show("El archivo seleccionado está vacío.", "Sin Datos", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                // Si la primera línea es el encabezado y solo hay una línea, tampoco hay datos válidos.
+                if (lineas.Length == 1 && lineas[0].Contains("Nombre_Empresa|NIT|"))
+                {
+                    dataGridEmpresas.ItemsSource = null;
+                    MessageBox.Show("El archivo seleccionado solo contiene el encabezado, no hay registros.", "Sin Datos", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+
+                List<Empresa> listaEmpresas = new List<Empresa>();
+
+                // 3. Procesar cada línea de datos: saltar la primera si parece ser el encabezado
+                foreach (string linea in lineas.Skip(1))
+                {
+                    // Usa el carácter '|' para separar los campos, ¡MANTENIENDO EL FORMATO!
+                    string[] valores = linea.Split('|');
+
+                    // Aseguramos que haya al menos 7 valores
+                    if (valores.Length >= 7)
+                    {
+                        listaEmpresas.Add(new Empresa
+                        {
+                            Nombre_Empresa = valores[0],
+                            NIT = valores[1],
+                            CI_Representante = valores[2],
+                            Nombre_Representante = valores[3],
+                            Poder = valores[4],
+                            Domicilio_Laboral = valores[5],
+                            // Limpiar posibles saltos de línea al final del último campo
+                            Doc_Domicilio = valores[6].Replace("\n", "").Replace("\r", "")
+                        });
+                    }
+                }
+
+                // 4. Asignar la lista al DataGrid para que se muestre
+                dataGridEmpresas.ItemsSource = listaEmpresas;
+
+                MessageBox.Show($"Se cargaron {listaEmpresas.Count} registros de empresas desde el archivo seleccionado.", "Carga Exitosa", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ocurrió un error al cargar o parsear el archivo. Asegúrese que el archivo tiene el formato correcto (delimitado por '|').\nError: {ex.Message}", "Error de Carga", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // Evento Click del botón "Cargar Empresas desde TXT"
+        private void btnCargar_Click(object sender, RoutedEventArgs e)
+        {
+            OpenFileDialog openFileDialog = new OpenFileDialog
+            {
+                // Solo muestra archivos .txt y .txt delimitados por pipe
+                Filter = "Archivos de Texto Delimitados por Pipe (*.txt)|*.txt|Todos los archivos (*.*)|*.*",
+                Title = "Seleccionar Archivo de Registro de Empresas",
+            };
+
+            // 2. Mostrar el diálogo.
+            if (openFileDialog.ShowDialog() == true)
+            {
+                // 3. Si el usuario selecciona un archivo, cargarlo
+                CargarEmpresasDesdeRuta(openFileDialog.FileName);
+            }
+        }
+
+        // Evento Click del botón "Guardar Empresas a TXT" 
         private void btnGuardar_Click(object sender, RoutedEventArgs e)
         {
-            if (listaEmpresas.Count == 0)
+            // 1. Obtener los datos del DataGrid (que ahora incluyen las ediciones del usuario)
+            var listaEmpresas = dataGridEmpresas.ItemsSource as List<Empresa>;
+
+            if (listaEmpresas == null || !listaEmpresas.Any())
             {
-                MessageBox.Show("No hay datos para guardar.", "Atención", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("No hay datos en la tabla para exportar o guardar.", "Advertencia", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            SaveFileDialog guardarArchivo = new SaveFileDialog();
-            guardarArchivo.Filter = "Archivos de texto (*.txt)|*.txt";
-            guardarArchivo.FileName = "Empresas_Exportadas.txt";
+            // 2. Configurar SaveFileDialog
+            SaveFileDialog saveFileDialog = new SaveFileDialog
+            {
+                Filter = "Archivos de Texto Separados por Pipe (*.txt)|*.txt|Todos los archivos (*.*)|*.*",
+                FileName = "EmpresasEditadas.txt", // Nombre sugerido
+                DefaultExt = "txt",
+                Title = "Guardar Cambios de Empresas"
+            };
 
-            if (guardarArchivo.ShowDialog() == true)
+            // 3. Mostrar el diálogo de guardado
+            if (saveFileDialog.ShowDialog() == true)
             {
                 try
                 {
-                    List<string> lineasParaGuardar = new List<string>();
+                    // 4. Preparar el contenido del archivo con el formato '|'
+                    List<string> lineas = new List<string>();
 
-                    foreach (Empresa emp in listaEmpresas)
+                    // Agregar el encabezado (clave para mantener el formato)
+                    lineas.Add("Nombre_Empresa|NIT|CI_Representante|Nombre_Representante|Poder|Domicilio_Laboral|Doc_Domicilio");
+
+                    // Convertir cada objeto Empresa (ahora potencialmente editado) a una línea
+                    foreach (var empresa in listaEmpresas)
                     {
-                        // Armamos la línea manualmente (para ser menos "IA")
-                        string linea = emp.NIT + "|" +
-                                       emp.CIRepresentante + "|" +
-                                       emp.NombreRepresentante + "|" +
-                                       emp.Poder + "|" +
-                                       emp.DomicilioLaboral + "|" +
-                                       emp.DocDomicilio + "|";
-
-                        lineasParaGuardar.Add(linea);
+                        // Concatenamos los valores usando el delimitador '|'
+                        string linea = $"{empresa.Nombre_Empresa}|{empresa.NIT}|{empresa.CI_Representante}|{empresa.Nombre_Representante}|{empresa.Poder}|{empresa.Domicilio_Laboral}|{empresa.Doc_Domicilio.Replace("\n", "").Replace("\r", "")}";
+                        lineas.Add(linea);
                     }
 
-                    File.WriteAllLines(guardarArchivo.FileName, lineasParaGuardar);
+                    // 5. Guardar los datos en la ruta seleccionada por el usuario
+                    File.WriteAllLines(saveFileDialog.FileName, lineas);
 
-                    MessageBox.Show($"¡Datos guardados con éxito en:\n{guardarArchivo.FileName}", "Guardado Completo", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show($"Cambios guardados con éxito en:\n{saveFileDialog.FileName}", "Guardado Exitoso", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Error al guardar el archivo: {ex.Message}", "Error de Escritura", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show($"Error al intentar guardar el archivo:\n{ex.Message}", "Error de Guardado", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }
+
+        private void btnGuardarCambios_Click(object sender, RoutedEventArgs e)
+        {// 1. FUERZA AL DATA GRID A TERMINAR CUALQUIER EDICIÓN PENDIENTE.
+         // Esto asegura que "Jorge" se escriba en la lista de objetos antes de leerla.
+            if (!dataGridEmpresas.CommitEdit())
+            {
+                // Si el commit falla (raro, pero posible), intenta forzar el foco
+                dataGridEmpresas.Focus();
+            }
+
+            // 2. Obtener los datos del DataGrid (lista de objetos editada)
+            var listaEmpresas = dataGridEmpresas.ItemsSource as List<Empresa>;
+
+            if (listaEmpresas == null || !listaEmpresas.Any())
+            {
+                MessageBox.Show("No hay datos en la tabla para guardar.", "Advertencia", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+                // 3. Preparar el contenido del archivo con el formato '|'
+                List<string> lineas = new List<string>
+        {
+            // Encabezado
+            "Nombre_Empresa|NIT|CI_Representante|Nombre_Representante|Poder|Domicilio_Laboral|Doc_Domicilio"
+        };
+
+                // Convertir cada objeto Empresa (editado) a una línea
+                foreach (var empresa in listaEmpresas)
+                {
+                    // Concatenamos los valores usando el delimitador '|'
+                    string linea = $"{empresa.Nombre_Empresa}|{empresa.NIT}|{empresa.CI_Representante}|{empresa.Nombre_Representante}|{empresa.Poder}|{empresa.Domicilio_Laboral}|{empresa.Doc_Domicilio.Replace("\n", "").Replace("\r", "")}";
+                    lineas.Add(linea);
+                }
+
+                // 4. GUARDAR DIRECTAMENTE a la ruta fija (sobrescribiendo el archivo original)
+                System.IO.File.WriteAllLines(@"C:\RegistroEmpresa\DatosEmpresas.txt", lineas);
+
+                MessageBox.Show($"¡Cambios guardados con éxito y de forma permanente!\nEl archivo '{@"C:\RegistroEmpresa\DatosEmpresas.txt"}' ha sido actualizado.",
+                                "Guardado Permanente Exitoso",
+                                MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (System.Exception ex)
+            {
+                MessageBox.Show($"Error al intentar guardar el archivo. Verifique que la carpeta exista y que tenga permisos de escritura:\n{ex.Message}",
+                                "Error de Guardado",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
     }
 }

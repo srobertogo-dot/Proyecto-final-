@@ -64,9 +64,9 @@
 
         FontWeight="Bold"
 
-        Margin="200,64,198,78"
+        Margin="109,63,89,79"
 
-        Background="Cyan" Grid.Row="4" Grid.ColumnSpan="2" Click="btnRegistrar_Click"/>
+        Background="Cyan" Grid.Row="4" Click="btnRegistrar_Click" RenderTransformOrigin="-0.076,0.563"/>
 
             <Button x:Name="btnLimpiar"
 
@@ -115,6 +115,12 @@
 
                Grid.Column="1" Height="10" Margin="0,2,20,202" Width="10"/>
 
+            <Button x:Name="btnAdminLogin"
+                Content="Login Admin"
+                FontSize="20"
+                FontWeight="Bold"
+                Margin="65,63,129,79"
+                Background="Cyan" Grid.Row="4" Grid.Column="1" Click="btnAdminLogin_Click"/>
 
         </Grid>
 

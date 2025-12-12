@@ -198,13 +198,25 @@ namespace proyecto_final
 
         private void btnRegistrarEmpresa_Click(object sender, RoutedEventArgs e)
         {
-            // Creamos una instancia de la ventana de Registro de Empresa
+            
             RegistroUsuario winRegistro = new RegistroUsuario();
 
-            // La mostramos
+            
             winRegistro.Show();
 
-            // Cerramos la ventana actual (WinSignUp) para no tener dos abiertas
+            
+            this.Close();
+        }
+
+        private void btnIniciarSesion_Click(object sender, RoutedEventArgs e)
+        {
+            
+            MainWindow loginWindow = new MainWindow();
+
+            
+            loginWindow.Show();
+
+            
             this.Close();
         }
     }

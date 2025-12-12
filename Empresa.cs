@@ -9,13 +9,13 @@ namespace proyecto_final
     class Empresa
     {
 
+        public string Nombre_Empresa { get; set; }
         public string NIT { get; set; }
-        public string CIRepresentante { get; set; }
-        public string NombreRepresentante { get; set; }
+        public string CI_Representante { get; set; }
+        public string Nombre_Representante { get; set; }
         public string Poder { get; set; }
-        
-        public string DomicilioLaboral { get; set; }
-        public string DocDomicilio { get; set; }
-        
+        public string Domicilio_Laboral { get; set; }
+        public string Doc_Domicilio { get; set; }
+
     }
 }

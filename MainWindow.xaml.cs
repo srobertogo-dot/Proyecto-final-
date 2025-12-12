@@ -162,5 +162,30 @@ namespace proyecto_final
             e.Handled = !e.Text.All(char.IsDigit);
         }
 
+        private void btnAdminLogin_Click(object sender, RoutedEventArgs e)
+        {
+            // Credenciales de administrador fijas
+            const string ADMIN_USER = "68108697";
+            const string ADMIN_PASS = "13495995";
+
+            string telefonoIngresado = txtTelefono.Text;
+            string ciIngresada = txtCi.Password;
+
+            if (telefonoIngresado == ADMIN_USER && ciIngresada == ADMIN_PASS)
+            {
+                
+                VistaEmpresas winVistaEmpresas = new VistaEmpresas();
+                winVistaEmpresas.Show();
+
+                
+                this.Close();
+            }
+            else
+            {
+                MessageBox.Show("Credenciales de Administrador incorrectas. Intente de nuevo.", "Error de Acceso", MessageBoxButton.OK, MessageBoxImage.Error);
+                txtTelefono.Clear();
+                txtCi.Clear();
+            }
+        }
     }
 }
